@@ -57,7 +57,11 @@ export function MarkdownOpenUICodeBlock({
             }
             label={toggleLabel}
           >
-            {showCode ? <LayoutDashboardIcon className="size-3" /> : <CodeIcon className="size-3" />}
+            {showCode ? (
+              <LayoutDashboardIcon className="size-3" />
+            ) : (
+              <CodeIcon className="size-3" />
+            )}
           </SharedTooltipTrigger>
         ) : null
       }
