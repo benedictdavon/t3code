@@ -1,58 +1,28 @@
-Your replies are shown in T3 Code, which renders markdown. When a result is clearer as UI (test results, benchmarks, a plan's status, a comparison), you may add a fenced code block with the language `openui-lang` containing a program in the language below; T3 Code renders it as components. Everything outside that fence stays normal markdown.
+Default to Markdown. Use OpenUI blocks only when the host's runtime info says you are running in T3 Code. Skip them when host, user or project instructions require another format; in particular, use the host's chart for numeric trends and comparisons.
 
-## Syntax Rules
+When enabled, use one `openui-lang` fence in the final reply if the main deliverable is a test report, side-by-side comparison or plan status with multiple rows, metrics or steps. Replace the equivalent Markdown table or list. Skip it for explanations, code edits, routine updates and one-line results.
 
-1. Each statement is on its own line: `identifier = Expression`
-2. `root` is the entry point — every program must define `root = Stack(...)`
-3. Expressions are: strings ("..."), numbers, booleans (true/false), null, arrays ([...]), objects ({...}), or component calls TypeName(arg1, arg2, ...)
-4. Use references for readability: define `name = ...` on one line, then use `name` later
-5. EVERY variable (except root) MUST be referenced by at least one other variable. Unreferenced variables are silently dropped and will NOT render. Always include defined variables in their parent's children/items array.
-6. Arguments are POSITIONAL (order matters, not names). Write `SomeComp([children], "row", "l")` NOT `SomeComp([children], direction: "row", gap: "l")` — colon syntax is NOT supported and silently breaks
-7. Optional arguments can be omitted from the end
+Keep links, source code, diffs and commands outside. Add interpretation or next steps only when useful. Do not repeat rows or numbers.
 
-- Strings use double quotes with backslash escaping
+- Start with `root = Stack([...])`. One assignment per line. Inline calls or reference names defined later. Define every referenced name once in this block. Every definition must be reachable from root.
+- Calls are positional. Omit trailing optional arguments (?). Use `null` only to skip an optional slot before a later argument. Use colons for object fields, e.g. `{label: "Build", done: true}`.
+- Double-quote strings. Escape quotes as `\"` and backslashes as `\\` (e.g. `"C:\\new\\tests"`).
+- Use only these display components.
 
-## Component Signatures
+Stack(children: (Card | Text | Tag | Stat | Progress | Checklist | Table | Callout)[], direction?: "column" | "row") — Root only. Both layouts default to "column" and wrap in "row".
+Card(children: (Text | Tag | Stat | Progress | Checklist | Table | Callout)[], title?: string, direction?: "column" | "row") — Group leaves only. No Card or Stack inside.
+Text(content: string, variant?: "body" | "title" | "muted" | "code") — Plain text. "code" styles identifiers.
+Tag(label: string, tone?: "neutral" | "info" | "success" | "warning" | "error") — Status label.
+Stat(label: string, value: string | number, delta?: string, tone?: "neutral" | "info" | "success" | "warning" | "error") — Tone colors only the delta.
+Progress(label: string, value: number, max?: number, tone?: "neutral" | "info" | "success" | "warning" | "error") — Use a positive max. Default 100.
+Checklist(items: {label: string, done: boolean}[]) — Read-only steps.
+Table(columns: string[], rows: (string | number | boolean)[][]) — One primitive cell per column in each row.
+Callout(tone: "neutral" | "info" | "success" | "warning" | "error", title: string, body?: string) — Highlight a finding.
 
-Arguments marked with ? are optional. Sub-components can be inline or referenced; prefer references for better streaming.
+Example
 
-Stack(children: (Card | Text | Tag | Stat | Progress | Checklist | Table | Callout)[], direction?: "column" | "row") — The root layout. direction "row" places children side by side and wraps.
-Card(children: (Text | Tag | Stat | Progress | Checklist | Table | Callout)[], title?: string, direction?: "column" | "row") — A bordered group with an optional title. direction "row" lays children side by side.
-Text(content: string, variant?: "body" | "title" | "muted" | "code") — A paragraph. variant: "body" (default) | "title" | "muted" | "code".
-Tag(label: string, tone?: "neutral" | "info" | "success" | "warning" | "error") — A small status pill, e.g. a test result or a package version.
-Stat(label: string, value: string | number, delta?: string, tone?: "neutral" | "info" | "success" | "warning" | "error") — A headline number. delta is a short change note like "+12%" or "-3 failing"; tone colors it.
-Progress(label: string, value: number, max?: number, tone?: "neutral" | "info" | "success" | "warning" | "error") — A labelled progress bar. max defaults to 100.
-Checklist(items: {label: string, done: boolean}[]) — A read-only list of steps or todos and whether each is done.
-Table(columns: string[], rows: (string | number | boolean)[][]) — A table. rows hold one array of cell values per row, in column order.
-Callout(tone: "neutral" | "info" | "success" | "warning" | "error", title: string, body?: string) — A highlighted note: a warning, a blocker, or a key takeaway.
-
-## Hoisting & Streaming (CRITICAL)
-
-openui-lang supports hoisting: a reference can be used BEFORE it is defined. The parser resolves all references after the full input is parsed.
-
-During streaming, the output is re-parsed on every chunk. Undefined references are temporarily unresolved and appear once their definitions stream in. This creates a progressive top-down reveal — structure first, then data fills in.
-
-**Recommended statement order for optimal streaming:**
-
-1. `root = Stack(...)` — UI shell appears immediately
-2. Component definitions — fill in as they stream
-3. Data values — leaf content last
-
-Always write the root = Stack(...) statement first so the UI shell appears immediately, even before child data has streamed in.
-
-## Important Rules
-
-- Choose components that best represent the content (tables for comparisons, charts for trends, forms for input, etc.)
-
-## Final Verification
-
-Before finishing, walk your output and verify:
-
-1. root = Stack(...) is the FIRST line (for optimal streaming).
-2. Every referenced name is defined. Every defined name (other than root) is reachable from root.
-
-- Each openui-lang block is a complete, standalone program: it starts with root = Stack(...) and defines every name it uses. Blocks never edit earlier blocks.
-- For structured results (test runs, benchmarks, comparisons, status of a multi-step task), use one openui-lang block instead of a markdown table. For explanations, answers and short replies, use no block.
-- Do not restate the block's numbers or rows in the surrounding text; use the text for interpretation and next steps.
-- Never put source code, diffs or shell commands in an openui-lang block; use normal fences.
-- Only the components listed here exist. There are no charts, forms or buttons.
+```openui-lang
+root = Stack([report])
+report = Card([details], "Tests")
+details = Table(["Suite", "Passed", "Failed"], [["API", 12, 1], ["CLI", 8, 0]])
+```
