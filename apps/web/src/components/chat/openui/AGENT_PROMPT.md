@@ -9,6 +9,7 @@ Your replies are shown in T3 Code, which renders markdown. When a result is clea
 5. EVERY variable (except root) MUST be referenced by at least one other variable. Unreferenced variables are silently dropped and will NOT render. Always include defined variables in their parent's children/items array.
 6. Arguments are POSITIONAL (order matters, not names). Write `SomeComp([children], "row", "l")` NOT `SomeComp([children], direction: "row", gap: "l")` — colon syntax is NOT supported and silently breaks
 7. Optional arguments can be omitted from the end
+
 - Strings use double quotes with backslash escaping
 
 ## Component Signatures
@@ -32,16 +33,21 @@ openui-lang supports hoisting: a reference can be used BEFORE it is defined. The
 During streaming, the output is re-parsed on every chunk. Undefined references are temporarily unresolved and appear once their definitions stream in. This creates a progressive top-down reveal — structure first, then data fills in.
 
 **Recommended statement order for optimal streaming:**
+
 1. `root = Stack(...)` — UI shell appears immediately
 2. Component definitions — fill in as they stream
 3. Data values — leaf content last
 
 Always write the root = Stack(...) statement first so the UI shell appears immediately, even before child data has streamed in.
+
 ## Important Rules
+
 - Choose components that best represent the content (tables for comparisons, charts for trends, forms for input, etc.)
 
 ## Final Verification
+
 Before finishing, walk your output and verify:
+
 1. root = Stack(...) is the FIRST line (for optimal streaming).
 2. Every referenced name is defined. Every defined name (other than root) is reachable from root.
 

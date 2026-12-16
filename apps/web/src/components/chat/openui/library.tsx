@@ -1,4 +1,6 @@
+// oxlint-disable t3code/no-untranslated-copy -- descriptions are model-facing prompt text, never shown in the UI.
 import { createLibrary, defineComponent } from "@openuidev/react-lang";
+import { CheckIcon } from "lucide-react";
 import { z } from "zod/v4";
 
 import { cn } from "~/lib/utils";
@@ -140,17 +142,18 @@ const Checklist = defineComponent({
   component: ({ props }) => (
     <ul className="m-0 flex list-none flex-col gap-1 p-0">
       {(props.items ?? []).map((item, index) => (
+        // oxlint-disable-next-line react/no-array-index-key -- generated rows have no ids and never reorder
         <li key={index} className="flex items-start gap-2">
           <span
             aria-hidden
             className={cn(
-              "mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded border text-[10px]",
+              "mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded border",
               item?.done
                 ? "border-success/40 bg-success/16 text-success-foreground"
                 : "border-border",
             )}
           >
-            {item?.done ? "✓" : ""}
+            {item?.done ? <CheckIcon className="size-3" /> : null}
           </span>
           <span className={cn(item?.done && "text-muted-foreground line-through")}>
             {item?.label}
@@ -174,7 +177,8 @@ const Table = defineComponent({
         <thead className="bg-muted/50">
           <tr>
             {(props.columns ?? []).map((column, index) => (
-              <th key={index} className="px-2 py-1.5 text-left font-medium">
+              // oxlint-disable-next-line react/no-array-index-key -- generated rows have no ids and never reorder
+              <th key={index} className="px-2! py-1.5! text-left font-medium">
                 {column}
               </th>
             ))}
@@ -182,9 +186,11 @@ const Table = defineComponent({
         </thead>
         <tbody>
           {(props.rows ?? []).map((row, rowIndex) => (
+            // oxlint-disable-next-line react/no-array-index-key -- generated rows have no ids and never reorder
             <tr key={rowIndex} className="border-border border-t">
               {(row ?? []).map((cell, cellIndex) => (
-                <td key={cellIndex} className="px-2 py-1.5 tabular-nums">
+                // oxlint-disable-next-line react/no-array-index-key -- generated rows have no ids and never reorder
+                <td key={cellIndex} className="px-2! py-1.5! tabular-nums">
                   {String(cell ?? "")}
                 </td>
               ))}
@@ -208,11 +214,20 @@ const Callout = defineComponent({
   ),
 });
 
-const Leaf = z.union([Text.ref, Tag.ref, Stat.ref, Progress.ref, Checklist.ref, Table.ref, Callout.ref]);
+const Leaf = z.union([
+  Text.ref,
+  Tag.ref,
+  Stat.ref,
+  Progress.ref,
+  Checklist.ref,
+  Table.ref,
+  Callout.ref,
+]);
 
 const Card = defineComponent({
   name: "Card",
-  description: 'A bordered group with an optional title. direction "row" lays children side by side.',
+  description:
+    'A bordered group with an optional title. direction "row" lays children side by side.',
   props: z.object({
     children: z.array(Leaf),
     title: z.string().optional(),
@@ -220,12 +235,9 @@ const Card = defineComponent({
   }),
   component: ({ props, renderNode }) => (
     <section className="flex flex-1 flex-col gap-2 rounded-lg border border-border bg-card p-3">
-      {props.title ? <h4 className="m-0 font-semibold text-sm">{props.title}</h4> : null}
+      {props.title ? <h4 className="m-0! font-semibold text-sm">{props.title}</h4> : null}
       <div
-        className={cn(
-          "flex gap-2",
-          props.direction === "row" ? "flex-row flex-wrap" : "flex-col",
-        )}
+        className={cn("flex gap-2", props.direction === "row" ? "flex-row flex-wrap" : "flex-col")}
       >
         {renderNode(props.children)}
       </div>
