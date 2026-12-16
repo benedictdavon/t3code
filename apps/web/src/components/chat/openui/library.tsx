@@ -38,7 +38,7 @@ const toneSurface: Record<Tone, string> = {
 
 const Text = defineComponent({
   name: "Text",
-  description: 'A paragraph. variant: "body" (default) | "title" | "muted" | "code".',
+  description: 'Plain text. "code" styles identifiers.',
   props: z.object({
     content: z.string(),
     variant: z.enum(["body", "title", "muted", "code"]).optional(),
@@ -67,7 +67,7 @@ const Text = defineComponent({
 
 const Tag = defineComponent({
   name: "Tag",
-  description: "A small status pill, e.g. a test result or a package version.",
+  description: "Status label.",
   props: z.object({ label: z.string(), tone: Tone.optional() }),
   component: ({ props }) => (
     <Badge variant={badgeVariant[props.tone ?? "neutral"]}>{props.label}</Badge>
@@ -76,8 +76,7 @@ const Tag = defineComponent({
 
 const Stat = defineComponent({
   name: "Stat",
-  description:
-    'A headline number. delta is a short change note like "+12%" or "-3 failing"; tone colors it.',
+  description: "Tone colors only the delta.",
   props: z.object({
     label: z.string(),
     value: z.union([z.string(), z.number()]),
@@ -97,7 +96,7 @@ const Stat = defineComponent({
 
 const Progress = defineComponent({
   name: "Progress",
-  description: "A labelled progress bar. max defaults to 100.",
+  description: "Use a positive max. Default 100.",
   props: z.object({
     label: z.string(),
     value: z.number(),
@@ -135,7 +134,7 @@ const Progress = defineComponent({
 
 const Checklist = defineComponent({
   name: "Checklist",
-  description: "A read-only list of steps or todos and whether each is done.",
+  description: "Read-only steps.",
   props: z.object({
     items: z.array(z.object({ label: z.string(), done: z.boolean() })),
   }),
@@ -166,7 +165,7 @@ const Checklist = defineComponent({
 
 const Table = defineComponent({
   name: "Table",
-  description: "A table. rows hold one array of cell values per row, in column order.",
+  description: "One primitive cell per column in each row.",
   props: z.object({
     columns: z.array(z.string()),
     rows: z.array(z.array(z.union([z.string(), z.number(), z.boolean()]))),
@@ -204,7 +203,7 @@ const Table = defineComponent({
 
 const Callout = defineComponent({
   name: "Callout",
-  description: "A highlighted note: a warning, a blocker, or a key takeaway.",
+  description: "Highlight a finding.",
   props: z.object({ tone: Tone, title: z.string(), body: z.string().optional() }),
   component: ({ props }) => (
     <div className={cn("rounded-lg border px-3 py-2", toneSurface[props.tone ?? "neutral"])}>
@@ -226,8 +225,7 @@ const Leaf = z.union([
 
 const Card = defineComponent({
   name: "Card",
-  description:
-    'A bordered group with an optional title. direction "row" lays children side by side.',
+  description: "Group leaves only. No Card or Stack inside.",
   props: z.object({
     children: z.array(Leaf),
     title: z.string().optional(),
@@ -247,7 +245,7 @@ const Card = defineComponent({
 
 const Stack = defineComponent({
   name: "Stack",
-  description: 'The root layout. direction "row" places children side by side and wraps.',
+  description: 'Root only. Both layouts default to "column" and wrap in "row".',
   props: z.object({
     children: z.array(z.union([Card.ref, ...Leaf.options])),
     direction: z.enum(["column", "row"]).optional(),
@@ -266,17 +264,37 @@ export const openUILibrary = createLibrary({
   root: "Stack",
 });
 
+// The prompt is assembled here instead of with openUILibrary.prompt(): its built-in sections
+// teach charts, forms and a generic three-argument call that this library does not have.
+const promptPreamble = [
+  "Default to Markdown. Use OpenUI blocks only when the host's runtime info says you are running in T3 Code. Skip them when host, user or project instructions require another format; in particular, use the host's chart for numeric trends and comparisons.",
+  "When enabled, use one `openui-lang` fence in the final reply if the main deliverable is a test report, side-by-side comparison or plan status with multiple rows, metrics or steps. Replace the equivalent Markdown table or list. Skip it for explanations, code edits, routine updates and one-line results.",
+  "Keep links, source code, diffs and commands outside. Add interpretation or next steps only when useful. Do not repeat rows or numbers.",
+];
+
+const promptRules = [
+  "Start with `root = Stack([...])`. One assignment per line. Inline calls or reference names defined later. Define every referenced name once in this block. Every definition must be reachable from root.",
+  'Calls are positional. Omit trailing optional arguments (?). Use `null` only to skip an optional slot before a later argument. Use colons for object fields, e.g. `{label: "Build", done: true}`.',
+  'Double-quote strings. Escape quotes as `\\"` and backslashes as `\\\\` (e.g. `"C:\\\\new\\\\tests"`).',
+  "Use only these display components.",
+];
+
+const promptExample = [
+  "root = Stack([report])",
+  'report = Card([details], "Tests")',
+  'details = Table(["Suite", "Passed", "Failed"], [["API", 12, 1], ["CLI", 8, 0]])',
+].join("\n");
+
 /** Instructions an agent needs to emit blocks this library renders. See AGENT_PROMPT.md. */
 export function openUIAgentPrompt(): string {
-  return openUILibrary.prompt({
-    preamble:
-      "Your replies are shown in T3 Code, which renders markdown. When a result is clearer as UI (test results, benchmarks, a plan's status, a comparison), you may add a fenced code block with the language `openui-lang` containing a program in the language below; T3 Code renders it as components. Everything outside that fence stays normal markdown.",
-    additionalRules: [
-      "Each openui-lang block is a complete, standalone program: it starts with root = Stack(...) and defines every name it uses. Blocks never edit earlier blocks.",
-      "For structured results (test runs, benchmarks, comparisons, status of a multi-step task), use one openui-lang block instead of a markdown table. For explanations, answers and short replies, use no block.",
-      "Do not restate the block's numbers or rows in the surrounding text; use the text for interpretation and next steps.",
-      "Never put source code, diffs or shell commands in an openui-lang block; use normal fences.",
-      "Only the components listed here exist. There are no charts, forms or buttons.",
-    ],
-  });
+  const signatures = Object.values(openUILibrary.toSpec().components).map(
+    // oxlint-disable-next-line t3code/no-em-dash-copy -- model-facing prompt text in OpenUI's signature format, never shown in the UI.
+    (component) => `${component.signature} — ${component.description}`,
+  );
+  return `${[
+    ...promptPreamble,
+    promptRules.map((rule) => `- ${rule}`).join("\n"),
+    signatures.join("\n"),
+    `Example\n\n\`\`\`openui-lang\n${promptExample}\n\`\`\``,
+  ].join("\n\n")}\n`;
 }
