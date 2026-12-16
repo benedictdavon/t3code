@@ -229,6 +229,7 @@ import { matchInlineSkills } from "@t3tools/shared/inlineSkills";
 import { collectComposerModelMentions } from "@t3tools/client-runtime/composer-model-mentions";
 import { splitMarkdownBlocks } from "./chat/markdownStreamBlocks";
 import { MarkdownMermaidCodeBlock } from "./chat/MarkdownMermaidCodeBlock";
+import { isOpenUIFenceLanguage, MarkdownOpenUICodeBlock } from "./chat/MarkdownOpenUICodeBlock";
 import { MarkdownTable } from "./chat/MarkdownTable";
 import { MarkdownDetails } from "./chat/MarkdownDetails";
 import {
@@ -2078,6 +2079,19 @@ const CHAT_MARKDOWN_COMPONENTS = {
         >
           {highlightedCode}
         </MarkdownMermaidCodeBlock>
+      );
+    }
+    if (isOpenUIFenceLanguage(language)) {
+      return (
+        <MarkdownOpenUICodeBlock
+          code={codeBlock.code}
+          language={language}
+          fenceTitle={fenceTitle}
+          theme={resolvedTheme}
+          isStreaming={isStreaming && !isClosedCodeFence(node, text, codeBlock.code)}
+        >
+          {highlightedCode}
+        </MarkdownOpenUICodeBlock>
       );
     }
     if (previewMarkdownFences && /^(?:markdown|md)$/i.test(language)) {
