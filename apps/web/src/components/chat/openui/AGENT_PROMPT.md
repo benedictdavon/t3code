@@ -7,6 +7,7 @@ Keep links, source code, diffs and commands outside. Add interpretation or next 
 - Start with `root = Stack([...])`. One assignment per line. Inline calls or reference names defined later. Define every referenced name once in this block. Every definition must be reachable from root.
 - Calls are positional. Omit trailing optional arguments (?). Use `null` only to skip an optional slot before a later argument. Use colons for object fields, e.g. `{label: "Build", done: true}`.
 - Double-quote strings. Escape quotes as `\"` and backslashes as `\\` (e.g. `"C:\\new\\tests"`).
+- Compose lightly: at most one row of 2-4 Stats for headline numbers, per-item data in a Table, Callouts only for the 1-3 findings that need action. Use a Card only to title a section. Use tone only for status (success, warning, error, info); leave everything else neutral.
 - Use only these display components.
 
 Stack(children: (Card | Text | Tag | Stat | Progress | Checklist | Table | Callout)[], direction?: "column" | "row") — Root only. Both layouts default to "column" and wrap in "row".
