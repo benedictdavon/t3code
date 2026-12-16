@@ -273,7 +273,8 @@ export function openUIAgentPrompt(): string {
       "Your replies are shown in T3 Code, which renders markdown. When a result is clearer as UI (test results, benchmarks, a plan's status, a comparison), you may add a fenced code block with the language `openui-lang` containing a program in the language below; T3 Code renders it as components. Everything outside that fence stays normal markdown.",
     additionalRules: [
       "Each openui-lang block is a complete, standalone program: it starts with root = Stack(...) and defines every name it uses. Blocks never edit earlier blocks.",
-      "Use at most one openui-lang block per reply, and only when it beats a markdown table or list.",
+      "For structured results (test runs, benchmarks, comparisons, status of a multi-step task), use one openui-lang block instead of a markdown table. For explanations, answers and short replies, use no block.",
+      "Do not restate the block's numbers or rows in the surrounding text; use the text for interpretation and next steps.",
       "Never put source code, diffs or shell commands in an openui-lang block; use normal fences.",
       "Only the components listed here exist. There are no charts, forms or buttons.",
     ],
