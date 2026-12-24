@@ -6,6 +6,7 @@ import {
 } from "../components/ThreadGroupDialog";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { canCopyChat, useCopyChat } from "../components/board/copyChat";
 import { requestCustomSnooze } from "../components/customSnoozeDialogStore";
 import { openGuestShareDialog } from "../components/chat/guestShareDialogState";
 import {
@@ -136,6 +137,8 @@ export function useThreadActionMenu(input: {
     onError: (error) => failureToast(m(msg("Failed to copy thread ID")), error),
   });
 
+  const copyChat = useCopyChat();
+
   /** The thread's menu as of now, and a runner for its actions. Null until the thread loads. */
   const readMenu = (shortcutLabel?: ThreadActionMenuState["shortcutLabel"]) => {
     if (threadRef === null) return null;
@@ -165,6 +168,7 @@ export function useThreadActionMenu(input: {
       canRename: onStartRename !== undefined,
       ...(groups ? { grouped: !!thread.group, groups } : {}),
       branch: thread.branch ?? null,
+      canCopyChat: canCopyChat(threadRef),
       isPinned: thread.pinnedAt != null,
       isSettled: supports.settlement && thread.settledOverride === "settled",
       autoSettleEnabled: thread.autoSettleDisabledAt == null,
@@ -377,6 +381,11 @@ export function useThreadActionMenu(input: {
           void copyThreadReference(
             threadChipCopyTarget(threadRef, thread.title, configuredHostedAppUrl(), m),
           );
+          return;
+        case "copy-chat-md":
+        case "copy-chat-txt":
+        case "save-chat":
+          await copyChat(threadRef, action);
           return;
         case "copy-thread-id":
           copyThreadIdToClipboard(thread.id, { threadId: thread.id });

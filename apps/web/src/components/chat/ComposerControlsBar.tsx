@@ -3,6 +3,8 @@ import type { PromptUltrathink } from "./TraitsPicker";
 import type { ProviderInstanceEntry } from "../../providerInstances";
 import { type AppModelOption } from "../../modelSelection";
 import { useGT, useMessages } from "gt-react";
+import { hasBoard } from "../board/boardServer";
+import { SuggestModel } from "../board/SuggestModel";
 import { CircleAlertIcon } from "lucide-react";
 import { CompactComposerControlsMenu } from "./CompactComposerControlsMenu";
 import { ComposerControl } from "./ComposerControl";
@@ -54,6 +56,9 @@ export function ComposerControlsBar(props: {
   reportedModelSelection: ChatComposerProps["reportedModelSelection"];
   promptUltrathink: PromptUltrathink;
   onPromptEdit: (edit: (prompt: string) => string) => void;
+  /** The message as typed so far, and whether there is one. */
+  getPrompt: () => string;
+  hasPrompt: boolean;
   effortDisplay: EffortDisplay;
   /** The strip under a new thread names the permissions, so the row does not repeat them. */
   permissionsShownInStrip: boolean;
@@ -268,6 +273,23 @@ export function ComposerControlsBar(props: {
     </ComposerControl>
   ) : (
     <>
+      {/* New chats only: a chat under way would read everything again on another model. */}
+      {hasBoard &&
+      props.hasPrompt &&
+      routeKind === "draft" &&
+      draftId &&
+      multipleModelSelections === null &&
+      !composerControlsHidden ? (
+        <SuggestModel
+          key={draftId}
+          draftId={draftId}
+          entries={providerInstanceEntries}
+          selection={selectedModelSelection}
+          getPrompt={props.getPrompt}
+          size={controlSize}
+          disabled={providerCatalogPending || isSendBusy}
+        />
+      ) : null}
       {composerModelPicker}
 
       <>
