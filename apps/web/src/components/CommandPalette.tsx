@@ -87,8 +87,10 @@ import {
   SquarePenIcon,
   TextSearchIcon,
   UserPlusIcon,
+  InboxIcon,
   WorkflowIcon,
 } from "lucide-react";
+import { hasBoard } from "./board/boardServer";
 import { openThreadFind } from "./chat/threadFindStore";
 import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
@@ -2028,6 +2030,19 @@ function OpenCommandPaletteDialog(props: {
       icon: <WorkflowIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         await navigate({ to: "/workflows" });
+      },
+    });
+  }
+
+  if (hasBoard) {
+    actionItems.push({
+      kind: "action",
+      value: "action:board",
+      searchTerms: ["where was i", "board", "questions", "office", "agents", "copy chat", "export"],
+      title: gt`Open Where was I?`,
+      icon: <InboxIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/board" });
       },
     });
   }
