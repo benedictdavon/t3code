@@ -2,7 +2,7 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { ThreadId } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { ExternalLinkIcon, InboxIcon, KeyboardIcon, PanelLeftIcon } from "lucide-react";
+import { BotIcon, ExternalLinkIcon, InboxIcon, KeyboardIcon, PanelLeftIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { isElectron } from "~/env";
@@ -21,9 +21,14 @@ import { BOARD_ORIGIN, useStartBoard } from "./boardServer";
 
 type BoardStatus = "starting" | "running" | "failed";
 
-/** The "Where was I?" board, a separate local program, shown as a page of T3 Code. */
-export function BoardPage() {
+/**
+ * The "Where was I?" board, a separate local program, shown as a page of T3 Code. With `office` it
+ * shows only who is working. The board then reads no threads with Claude.
+ */
+export function BoardPage({ office = false }: { readonly office?: boolean }) {
   const gt = useGT();
+  const name = office ? gt`Agent office` : gt`Where was I?`;
+  const icon = office ? <BotIcon /> : <InboxIcon />;
   const navigate = useNavigate();
   const environmentId = usePrimaryEnvironmentId();
   const dark = useTheme().resolvedTheme === "dark";
@@ -32,7 +37,8 @@ export function BoardPage() {
   const [status, setStatus] = useState<BoardStatus>("starting");
   const [attempt, setAttempt] = useState(0);
   // Only the first theme goes in the address. Later changes are sent, so the page doesn't reload.
-  const [address] = useState(() => `${BOARD_ORIGIN}/?theme=${dark ? "dark" : "light"}`);
+  const view = office ? "&view=office" : "";
+  const [address] = useState(() => `${BOARD_ORIGIN}/?theme=${dark ? "dark" : "light"}${view}`);
 
   const tellBoard = (message: { readonly type: string; readonly dark?: boolean }) =>
     frame.current?.contentWindow?.postMessage({ board: "where-was-i", ...message }, BOARD_ORIGIN);
@@ -87,58 +93,66 @@ export function BoardPage() {
 
   return (
     <SidebarInset
-      {...workspaceAreaProps("board", 1)}
+      {...workspaceAreaProps(office ? "office" : "board", 1)}
       className="h-dvh min-h-0 overflow-hidden overscroll-y-none"
     >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
         <WorkspacePageHeader electron={isElectron} className="border-b">
           <WorkspaceBreadcrumb ariaLabel={gt`Board breadcrumb`} className="flex-1">
             <WorkspaceBreadcrumbItem current>
-              <h1 className="truncate">
-                <T>Where was I?</T>
-              </h1>
+              <h1 className="truncate">{name}</h1>
             </WorkspaceBreadcrumbItem>
           </WorkspaceBreadcrumb>
           {status === "running" ? (
             <div className="flex shrink-0 items-center gap-1 [-webkit-app-region:no-drag]">
-              <SharedTooltipTrigger
-                render={
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={gt`Hide or show the list`}
-                    onClick={() => tellBoard({ type: "fold" })}
-                  />
-                }
-                label={gt`Hide or show the list`}
-                side="bottom"
-              >
-                <PanelLeftIcon />
-              </SharedTooltipTrigger>
-              <SharedTooltipTrigger
-                render={
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={gt`Board shortcuts`}
-                    onClick={() => {
-                      frame.current?.focus();
-                      tellBoard({ type: "keys" });
-                    }}
-                  />
-                }
-                label={gt`Board shortcuts`}
-                side="bottom"
-              >
-                <KeyboardIcon />
-              </SharedTooltipTrigger>
+              {office ? null : (
+                <>
+                  <SharedTooltipTrigger
+                    render={
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={gt`Hide or show the list`}
+                        onClick={() => tellBoard({ type: "fold" })}
+                      />
+                    }
+                    label={gt`Hide or show the list`}
+                    side="bottom"
+                  >
+                    <PanelLeftIcon />
+                  </SharedTooltipTrigger>
+                  <SharedTooltipTrigger
+                    render={
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={gt`Board shortcuts`}
+                        onClick={() => {
+                          frame.current?.focus();
+                          tellBoard({ type: "keys" });
+                        }}
+                      />
+                    }
+                    label={gt`Board shortcuts`}
+                    side="bottom"
+                  >
+                    <KeyboardIcon />
+                  </SharedTooltipTrigger>
+                </>
+              )}
               <SharedTooltipTrigger
                 render={
                   <Button
                     size="icon-sm"
                     variant="ghost"
                     aria-label={gt`Open in your browser`}
-                    onClick={() => window.open(BOARD_ORIGIN, "_blank", "noopener")}
+                    onClick={() =>
+                      window.open(
+                        office ? `${BOARD_ORIGIN}/?view=office` : BOARD_ORIGIN,
+                        "_blank",
+                        "noopener",
+                      )
+                    }
                   />
                 }
                 label={gt`Open in your browser`}
@@ -152,7 +166,7 @@ export function BoardPage() {
         {status === "running" ? (
           <iframe
             ref={frame}
-            title={gt`Where was I?`}
+            title={name}
             src={address}
             allow="clipboard-write"
             // oxlint-disable-next-line react/iframe-missing-sandbox -- the board is another origin, so it can not reach this page
@@ -163,14 +177,14 @@ export function BoardPage() {
           <div className="flex min-h-0 flex-1 items-center justify-center p-6" role="status">
             {status === "starting" ? (
               <PageEmptyState
-                icon={<InboxIcon />}
-                title={gt`Starting the board…`}
+                icon={icon}
+                title={office ? gt`Opening the office…` : gt`Starting the board…`}
                 description={gt`This takes a few seconds the first time.`}
               />
             ) : (
               <PageEmptyState
-                icon={<InboxIcon />}
-                title={gt`The board didn’t start`}
+                icon={icon}
+                title={office ? gt`The office didn’t open` : gt`The board didn’t start`}
                 description={gt`Try again. If that doesn’t help, run start.cmd in the board’s folder.`}
               >
                 <Button

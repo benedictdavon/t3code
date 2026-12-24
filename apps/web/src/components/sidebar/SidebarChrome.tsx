@@ -1,6 +1,7 @@
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
+  BotIcon,
   ChartNoAxesColumnIcon,
   InboxIcon,
   SettingsIcon,
@@ -277,6 +278,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     void navigate({ to: "/board" });
   };
 
+  const handleOfficeClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/office" });
+  };
+
   const handleBackClick = () => {
     closeMobileSidebar();
     void navigateToMainApp();
@@ -301,11 +307,18 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             onClick={handleSettingsClick}
           />
           {hasBoard ? (
-            <SidebarUtilityItem
-              icon={<InboxIcon />}
-              label={gt`Where was I?`}
-              onClick={handleBoardClick}
-            />
+            <>
+              <SidebarUtilityItem
+                icon={<InboxIcon />}
+                label={gt`Where was I?`}
+                onClick={handleBoardClick}
+              />
+              <SidebarUtilityItem
+                icon={<BotIcon />}
+                label={gt`Agent office`}
+                onClick={handleOfficeClick}
+              />
+            </>
           ) : null}
           {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
             <SidebarUtilityItem
