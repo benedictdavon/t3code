@@ -34,6 +34,9 @@ export type ThreadActionMenuId =
   | "copy-branch"
   | "copy-thread"
   | "copy-thread-id"
+  | "copy-chat-md"
+  | "copy-chat-txt"
+  | "save-chat"
   | "archive"
   | "delete";
 
@@ -115,6 +118,8 @@ export interface ThreadActionMenuState {
   /** The groups this thread can join. */
   readonly groups?: ReadonlyArray<ThreadGroup>;
   readonly branch: string | null;
+  /** The board program can write out this chat: it reads the threads of this machine only. */
+  readonly canCopyChat?: boolean;
   readonly isPinned: boolean;
   readonly isSettled: boolean;
   readonly autoSettleEnabled: boolean;
@@ -176,6 +181,9 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
     "copy-branch",
     "copy-thread",
     "copy-thread-id",
+    "copy-chat-md",
+    "copy-chat-txt",
+    "save-chat",
   ].includes(action);
 }
 
@@ -285,13 +293,30 @@ function snoozeChildren(
   ];
 }
 
-/** Thread identifiers first, then workspace details. */
+/** The whole chat first, then thread identifiers, then workspace details. */
 function copyChildren(
   branch: string | null,
   resolve: MessageResolver,
+  canCopyChat = false,
 ): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
   return [
-    { id: "copy-thread-id", label: resolve(msg("Thread ID")), icon: "hash" },
+    ...(canCopyChat
+      ? [
+          {
+            id: "copy-chat-md" as const,
+            label: resolve(msg("Chat as Markdown")),
+            icon: "copy",
+          },
+          { id: "copy-chat-txt" as const, label: resolve(msg("Chat as text")), icon: "copy" },
+          { id: "save-chat" as const, label: resolve(msg("Save chat as a file")), icon: "folder" },
+        ]
+      : []),
+    {
+      id: "copy-thread-id",
+      label: resolve(msg("Thread ID")),
+      icon: "hash",
+      ...(canCopyChat ? { separatorBefore: true } : {}),
+    },
     {
       id: "copy-thread",
       label: resolve(msg({ context: "copy a link to the thread" })`Thread link`),
@@ -509,7 +534,9 @@ export function buildSidebarThreadMenuItems(
       {
         id: "copy",
         label: resolve(msg({ context: "submenu of things to copy" })`Copy`),
-        children: copyChildren(state.branch, resolve).map(({ icon: _icon, ...child }) => child),
+        children: copyChildren(state.branch, resolve, state.canCopyChat).map(
+          ({ icon: _icon, ...child }) => child,
+        ),
       },
     ],
     [
@@ -683,7 +710,7 @@ export function buildThreadActionMenuItems(
       label: resolve(msg({ context: "submenu of things to copy" })`Copy`),
       icon: "copy",
       separatorBefore: true,
-      children: copyChildren(state.branch, resolve),
+      children: copyChildren(state.branch, resolve, state.canCopyChat),
     },
     { id: "project-settings", label: resolve(msg("Project settings")), icon: "settings" },
     {

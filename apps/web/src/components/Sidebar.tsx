@@ -197,6 +197,7 @@ import {
   isThreadTriageAction,
   threadActionRequiresOperate,
 } from "./threadActionMenu.logic";
+import { canCopyChat, useCopyChat } from "./board/copyChat";
 import { closeThreadPopout, isThreadPoppedOut, threadPopoutsSupported } from "../threadPopoutStore";
 import { popOutThread } from "../threadPopoutActions";
 import {
@@ -1040,6 +1041,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       );
     },
   });
+  const copyChat = useCopyChat();
   const { copyToClipboard: copyThreadIdToClipboard } = useCopyToClipboard<{ threadId: ThreadId }>({
     onError: (error) => {
       toastManager.add(
@@ -3167,6 +3169,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 ? { grouped: !!thread.group }
                 : {}),
               branch: thread.branch ?? null,
+              canCopyChat: canCopyChat(threadRef),
               isPinned,
               isSettled,
               isSnoozed,
@@ -3315,6 +3318,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             void copyThreadReference(
               threadChipCopyTarget(threadRef, thread.title, configuredHostedAppUrl(), m),
             );
+            return;
+          case "copy-chat-md":
+          case "copy-chat-txt":
+          case "save-chat":
+            await copyChat(threadRef, clicked.value);
             return;
           case "copy-thread-id":
             copyThreadIdToClipboard(thread.id, { threadId: thread.id });

@@ -115,3 +115,33 @@ describe("buildSidebarThreadMenuItems", () => {
     ]);
   });
 });
+
+describe("copying a chat", () => {
+  const copyIds = (canCopyChat: boolean) => {
+    const state = { ...baseState, canOperate: false, canCopyChat };
+    return [
+      buildThreadActionMenuItems(state),
+      buildSidebarThreadMenuItems({ ...state, grouped: false, confirmsDelete: true }),
+    ].map((items) =>
+      items
+        .find((item) => item.id === "copy")
+        ?.children?.filter((child) => !child.disabled)
+        .map((child) => child.id),
+    );
+  };
+
+  it("offers the whole chat in both menus, also without permission to change threads", () => {
+    for (const ids of copyIds(true)) {
+      expect(ids?.slice(0, 4)).toEqual([
+        "copy-chat-md",
+        "copy-chat-txt",
+        "save-chat",
+        "copy-thread-id",
+      ]);
+    }
+  });
+
+  it("leaves it out for threads the board cannot read", () => {
+    for (const ids of copyIds(false)) expect(ids?.[0]).toBe("copy-thread-id");
+  });
+});
